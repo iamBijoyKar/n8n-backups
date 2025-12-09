@@ -1,0 +1,240 @@
+{
+  "name": "Crons",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        -96
+      ],
+      "id": "3082e231-1734-4686-8549-c9e080ba1cf9",
+      "name": "Schedule Trigger",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "oSGLNXz1HTCKPpYR",
+          "mode": "list",
+          "cachedResultName": "Urls For Cron Jobs",
+          "cachedResultUrl": "/projects/mYuPq8y4jsBrlCUE/datatables/oSGLNXz1HTCKPpYR"
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -96
+      ],
+      "id": "b5aa3f50-af21-40cc-99dd-99a1b65a5207",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        272,
+        -96
+      ],
+      "id": "d85a7763-b139-4bfb-866a-e7dfafbb2a9e",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "oSGLNXz1HTCKPpYR",
+          "mode": "list",
+          "cachedResultName": "Urls For Cron Jobs",
+          "cachedResultUrl": "/projects/mYuPq8y4jsBrlCUE/datatables/oSGLNXz1HTCKPpYR"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_ran_timestamp": "2025-12-09T17:53:37"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "time_interval",
+              "displayName": "time_interval",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "last_ran_timestamp",
+              "displayName": "last_ran_timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -192
+      ],
+      "id": "47a53b23-a2c3-4840-8af1-913236da8720",
+      "name": "Update row(s)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1824cebe-27ba-4a30-9c40-432d78632cc6",
+              "name": "id",
+              "value": "={{ $('Get row(s)').item.json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "0a77cf81-4346-43c0-833c-52dc69f57584",
+              "name": "url",
+              "value": "={{ $('Get row(s)').item.json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -192
+      ],
+      "id": "f2d13e70-b796-42ee-a6f5-0c380d97253f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "function parseTime(time){\n  try{  \n    if(time.endsWith(\"m\")){\n      const val = parseInt(time.substring(0,time.length -1)) * 60\n      return val\n    }else if(time.endsWith(\"s\")){\n      const val = parseInt(time.substring(0,time.length -1)) * 1\n      return val\n    }\n  }catch{\n    return -1\n  }\n  return -1\n}\n\nfunction filterItems(item){\n  const seconds = parseTime(item.json.time_interval)\n  if (seconds == -1) return false\n  const diff = -((new Date(item.json.last_ran_timestamp)).getTime() - (new Date($('Schedule Trigger').first().json.timestamp)).getTime()) / 1000\n  // console.log(diff,seconds)\n  if (diff >= seconds) return true\n  return false\n}\n\nreturn $input.all().filter(item=>filterItems(item))"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -96
+      ],
+      "id": "7267eead-8c1c-47bb-a11c-7c53300869c4",
+      "name": "Filter by the the difference"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Filter by the the difference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by the the difference": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "448156c4-e9b5-4acf-8f12-b4758d7d614d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7e9fe1801fcbeb4462fa6cf0482ba7a8ee99dee7ec1312d9274ba91197f92017"
+  },
+  "id": "MGf9IEzCN2sg8ot9",
+  "tags": []
+}
